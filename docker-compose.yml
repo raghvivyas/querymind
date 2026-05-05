@@ -1,0 +1,72 @@
+version: "3.9"
+
+services:
+
+  # ── QueryMind's own metadata database ─────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: querymind-postgres
+    environment:
+      POSTGRES_DB: querymind
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Sample tenant database (used in demo / README curl examples) ───────────
+  # Register it as: jdbc:postgresql://tenant-db:5432/sampledb  user=sampleuser  pass=samplepass
+  tenant-db:
+    image: postgres:15-alpine
+    container_name: querymind-tenant-db
+    environment:
+      POSTGRES_DB: sampledb
+      POSTGRES_USER: sampleuser
+      POSTGRES_PASSWORD: samplepass
+    ports:
+      - "5433:5432"
+    volumes:
+      - tenant_data:/var/lib/postgresql/data
+      - ./infra/sample_data.sql:/docker-entrypoint-initdb.d/sample_data.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sampleuser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── QueryMind App ──────────────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: querymind-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      tenant-db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: querymind
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: querymind-super-secret-jwt-key-change-in-production-256bits
+      ENCRYPTION_KEY: querymind-enc-key-change-this-32chars
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: gpt-4
+      MAX_RESULT_ROWS: 500
+      SCHEMA_REFRESH_HOURS: 6
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  tenant_data:

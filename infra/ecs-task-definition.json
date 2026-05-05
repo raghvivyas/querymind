@@ -1,0 +1,41 @@
+{
+  "family": "querymind",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "taskRoleArn":      "arn:aws:iam::ACCOUNT_ID:role/querymindTaskRole",
+  "containerDefinitions": [
+    {
+      "name": "querymind-app",
+      "image": "ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/querymind:latest",
+      "essential": true,
+      "portMappings": [{ "containerPort": 8080, "protocol": "tcp" }],
+      "environment": [
+        { "name": "OPENAI_MODEL",       "value": "gpt-4"  },
+        { "name": "MAX_RESULT_ROWS",    "value": "500"    },
+        { "name": "SCHEMA_REFRESH_HOURS", "value": "6"   }
+      ],
+      "secrets": [
+        { "name": "DB_HOST",        "valueFrom": "arn:aws:ssm:ap-south-1:ACCOUNT_ID:parameter/querymind/DB_HOST" },
+        { "name": "DB_PASSWORD",    "valueFrom": "arn:aws:ssm:ap-south-1:ACCOUNT_ID:parameter/querymind/DB_PASSWORD" },
+        { "name": "JWT_SECRET",     "valueFrom": "arn:aws:ssm:ap-south-1:ACCOUNT_ID:parameter/querymind/JWT_SECRET" },
+        { "name": "ENCRYPTION_KEY", "valueFrom": "arn:aws:ssm:ap-south-1:ACCOUNT_ID:parameter/querymind/ENCRYPTION_KEY" },
+        { "name": "OPENAI_API_KEY", "valueFrom": "arn:aws:ssm:ap-south-1:ACCOUNT_ID:parameter/querymind/OPENAI_API_KEY" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/querymind",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"],
+        "interval": 30, "timeout": 5, "retries": 3, "startPeriod": 60
+      }
+    }
+  ]
+}
