@@ -16,7 +16,7 @@
   <artifactId>querymind</artifactId>
   <version>1.0.0</version>
   <packaging>jar</packaging>
-  <n>QueryMind</n>
+  <name>QueryMind</name>
   <description>Natural Language to SQL Engine — Java 8 · Spring Boot · OpenAI Function Calling · PostgreSQL · Multi-tenant</description>
 
   <properties>
